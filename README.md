@@ -10,13 +10,13 @@
 
 | 文件 | 内容 |
 | --- | --- |
-| BITLUS-P67-Editor.html | 离线编辑器，可替换标识和人物，导出独立播放页或 PNG 截帧 |
-| BITLUS-P67-v7-Web.zip | P67 预告片 v7 与逐帧对照台 |
-| BITLUS-Concert-v2-Web.zip | 3D 音乐会 v2 与逐帧对照台 |
-| BITLUS-Echo67-Web.zip | 《异廊 67》游戏、源码和通关操作记录 |
-| BITLUS-Echo67-Playthrough.mp4 | 60 秒实机通关录像，1080p60，片尾署名 GPT6.3Astra制作 |
+| [BITLUS-P67-Editor.html](https://github.com/Halcyone-Hammond/BITLUS-P67Web/releases/download/v1.0.0/BITLUS-P67-Editor.html) | 离线编辑器，可替换标识和人物，导出独立播放页或 PNG 截帧 |
+| [BITLUS-P67-v7-Web.zip](https://github.com/Halcyone-Hammond/BITLUS-P67Web/releases/download/v1.0.0/BITLUS-P67-v7-Web.zip) | P67 预告片 v7 与逐帧对照台 |
+| [BITLUS-Concert-v2-Web.zip](https://github.com/Halcyone-Hammond/BITLUS-P67Web/releases/download/v1.0.0/BITLUS-Concert-v2-Web.zip) | 3D 音乐会 v2 与逐帧对照台 |
+| [BITLUS-Echo67-Web.zip](https://github.com/Halcyone-Hammond/BITLUS-P67Web/releases/download/v1.0.0/BITLUS-Echo67-Web.zip) | 《异廊 67》游戏、源码和通关操作记录 |
+| [BITLUS-Echo67-Playthrough.mp4](https://github.com/Halcyone-Hammond/BITLUS-P67Web/releases/download/v1.0.0/BITLUS-Echo67-Playthrough.mp4) | 60 秒实机通关录像，1080p60，片尾署名 GPT6.3Astra制作 |
 
-两个视频包内，文件名带 `FrameLab` 的网页是逐帧对照台，另一个网页用于直接播放。实际渲染帧率取决于设备性能。
+两个视频包内，文件名带 `FrameLab` 的网页是逐帧对照台，另一个网页用于直接播放。实际渲染帧率取决于设备性能。音乐会需要开启硬件加速并支持 WebGL 2。
 
 ### 换一版自己的 P67
 
@@ -25,9 +25,20 @@
 3. 片尾第一击和第二击默认共用替换图。要重现 P6 变成 P67 的效果，请在「第二击 Logo」另放一张图。需要时可隐藏原片尾字样及封面副标题。
 4. 点击「导出播放页」保存 `P67-Custom.html`。图片与音轨内嵌在文件里，素材在本机处理。刷新页面会清空未导出的更改。
 
+要修改编辑器本身，可参考[构建与测试说明](P67-Editor/README.md)。
+
+### 逐帧看两个镜头
+
+对照台左侧 A 为参考录像，右侧 B 为网页复现。暂停后用左右方向键切换参考帧，用 `[` 和 `]` 逐帧查看网页输出。
+
+- **预告片**　定位到 F1124，来回切换前后几帧，查看第二次落印与 Perhaps Six → SIX SEVEN 的切换。
+- **音乐会**　复现原片 02:00.000 至 02:09.083。输入 B066 看落键，B222 看台下观众受光，B380 和 B392 比较灯光骤停前后的乐团显示屏与反射。手指键位依画面推算。
+
 ### 走进《异廊 67》
 
-在程序生成的走廊中探索三层地牢，遇敌进入 Press Turn 回合战斗。连续施放两次斯库卡加可将闪避率提升至 100%。输入种子 `000067` 可按包内 CSV 复走录像路线。
+在程序生成的走廊中探索三层地牢，遇敌进入 Press Turn 回合战斗。连续施放两次斯库卡加可将闪避率提升至 100%。用 W / S 前后移动，A / D 转向，Q / E 平移，M 打开地图，1 攻击，2 施放斯库卡加。
+
+选择「新迷宫」并输入种子 `000067`，即可按包内 CSV 复走录像路线。这局共移动 58 格、击破 8 只怪。开启新迷宫会替换当前存档。
 
 ## 免责声明
 
