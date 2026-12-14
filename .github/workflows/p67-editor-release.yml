@@ -1,0 +1,40 @@
+name: Release P67 editor
+on:
+  push:
+    branches: [main]
+    paths: [P67-Editor/release.json]
+
+permissions: {}
+
+jobs:
+  release:
+    if: startsWith(github.event.head_commit.message, 'Release P67 editor v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Build from the verified v7 archive
+        shell: bash
+        run: |
+          curl -fLsS --retry 2 -o v7.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/v1.0.0/BITLUS-P67-v7-Web.zip"
+          echo "dc14a42a4a080f2b0054e3c15fba5ab8587c4fbc04a0e7f91f2550897766a067  v7.zip" | sha256sum --check
+          player=$(unzip -Z1 v7.zip | grep -E '(^|/)BITLUS-P67-v7\.html$')
+          unzip -p v7.zip "$player" > BITLUS-P67-v7.html
+          node P67-Editor/build.cjs
+          digest=$(jq -er .sha256 P67-Editor/release.json)
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          echo "$digest  BITLUS-P67-Editor.html" | sha256sum --check
+      - name: Publish a new version without overwriting previous releases
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=$(jq -er .tag P67-Editor/release.json)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$(git log -1 --format=%s)" == "Release P67 editor $tag" ]]
+          gh release create "$tag" BITLUS-P67-Editor.html --target "$GITHUB_SHA" \
+            --title "P67 离线编辑器 $tag" --notes-file P67-Editor/release.md

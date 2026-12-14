@@ -8,15 +8,30 @@ header,.row,nav,.bar,label{display:flex;align-items:center;gap:12px}header{heigh
 .upload{height:112px;margin-top:18px;display:flex;justify-content:center;flex-direction:column;gap:3px;border:1px dashed #516059;background:#0e1210;padding:8px}.upload img{display:block;max-width:90%;height:54px;object-fit:contain}.upload img[hidden]{display:none}.upload b{font-size:23px;font-weight:400}.upload:focus-within{outline:2px solid var(--a)}
 #file{position:absolute;width:1px;height:1px;opacity:0}p{margin:10px 0 13px;line-height:1.7}fieldset{padding:14px 0;border:none;border-block:1px solid var(--line);margin:0;min-width:0}fieldset:disabled{opacity:.4}fieldset label{font-size:13px;margin:8px 0}output{width:46px;text-align:right}#reset{margin-left:auto;display:block;padding:4px 8px;font-size:12px}.check{font-size:13px;margin-top:16px}footer{margin-top:23px;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}#status{color:var(--a)}
 @media(max-width:940px){.grid{grid-template-columns:1fr}header{height:72px;margin-bottom:14px}nav{grid-template-columns:repeat(4,1fr)}aside{padding:13px}.upload{height:88px}.bar{flex-wrap:wrap}h1{font-size:14px}.bar button{padding:6px 9px}}@media(max-width:580px){header,.bar{gap:6px}strong{font-size:23px}h1{padding-left:8px}#save{font-size:12px;padding:9px}nav{grid-template-columns:1fr 1fr}.bar small,.meta .push{display:none}.bar button{font-size:12px}time{font-size:12px}#still{margin-left:0}}
+.exports{display:flex;align-items:center;gap:10px}.exports label{color:var(--dim);font-size:12px}
+select{font:inherit;font-size:14px;color:#edf1ef;background:#151917;border:1px solid #424743;border-radius:6px;cursor:pointer;padding:10px}
+#save{min-width:142px}#exportInfo{border-top:1px solid var(--line);padding-top:11px;margin-bottom:0;color:var(--a)}
+#exportInfo.warning{color:#ffcf8b}
+@media(max-width:760px){header{height:auto;flex-wrap:wrap;padding:15px 0}.exports{width:100%;gap:8px}.exports label{flex:1}.exports select{flex:1;min-width:0;width:0}#save{min-width:0;padding:9px 12px}}
+@media(max-width:480px){.exports label span{display:none}.exports select{font-size:12px;padding:9px 4px}}
 </style>
 <main>
-<header><strong>P67</strong><h1>预告片编辑器</h1><button id="save" class="push" disabled>导出播放页 ↗</button></header>
+<header><strong>P67</strong><h1>预告片编辑器</h1>
+<div class="exports push">
+<label><span>导出模式</span><select id="mode" aria-label="导出模式" aria-describedby="exportInfo" autocomplete="off">
+<option value="independent" selected>独立素材 · 无声播放页</option>
+<option value="assets">仅替换素材 · ZIP</option>
+<option value="original">原版 · 内嵌原音轨</option>
+</select></label>
+<button id="save" disabled>导出无声页 ↓</button>
+</div></header>
 <div class="grid"><section>
 <div class="row meta"><i></i> PREVIEW &nbsp; / &nbsp; 1920 × 1080 <span class="push">60 FPS &nbsp; · &nbsp; BITLUS &nbsp; / &nbsp; V7</span></div>
 <iframe name="edit-preview" title="预告片预览" tabindex="-1"></iframe>
 <input id="timeline" type="range" min="0" max="2591" value="228" aria-label="播放位置">
 <div class="bar"><button id="play">▶ 播放</button><button id="prev" aria-label="上一帧">−1</button><button id="next" aria-label="下一帧">+1</button><time>00:03:48</time><small>/ 00:43:12</small><button class="push" id="mute">静音</button><button id="still">截帧 PNG</button></div>
 <p>10–21 秒有快速闪切与强光。可选「主角头像」直接跳至走廊。空格播放或暂停，方向键逐帧查看。</p>
+<p id="exportInfo" aria-live="polite"></p>
 </section>
 <aside><div class="meta">ARTWORK &nbsp; / &nbsp; 素材替换</div>
 <nav></nav>
@@ -29,12 +44,14 @@ header,.row,nav,.bar,label{display:flex;align-items:center;gap:12px}header{heigh
 <button id="reset">恢复此处默认素材</button></fieldset>
 <label class="check"><input type="checkbox" id="hide">隐藏片尾字样和封面副标题</label>
 </aside></div>
-<footer><small id="status" role="status">正在载入预告片…</small><small>素材仅在本机处理。刷新前请导出，播放页会内嵌所选图片及音轨。</small></footer>
+<footer><small id="status" role="status">正在载入预告片…</small><small>素材仅在本机处理。刷新前请导出。预览静音不改变导出模式。</small></footer>
 </main>
 <script>
 'use strict';
 const $=q=>document.querySelector(q),frame=$('iframe'),line=$('#timeline'),msg=$('#status');
 const source=new TextDecoder().decode(Uint8Array.from(atob('@@PLAYER@@'),c=>c.charCodeAt(0)));
+const originalTrack='@@SOUND@@',previewBridge=@@BRIDGE@@;
+/*EXPORTERS*/
 const slots={
  intro:['片头 Logo',228,'建议使用透明横版图。标识会随雾气显现，也会用于播放封面。'],
  hero:['主角头像',2070,'建议使用透明半身像。画面保留走廊玻璃的遮罩、调色和反光。'],
@@ -51,6 +68,7 @@ function sync(){
 }
 function seek(n){if(!api)return;api.seek(Math.min(2591,Math.max(0,n)));sync()}
 function refresh(){
+ updateExport();
  for(const key in buttons){buttons[key].classList.toggle('active',key===id);buttons[key].classList.toggle('done',!!data[key]);buttons[key].setAttribute('aria-pressed',key===id)}
  const p=data[id],img=$('img');img.hidden=!p;if(p)img.src=p.src;else img.removeAttribute('src');
  $('.upload b').hidden=!!p;$('#pick').textContent=p?'更换图片':'点击或拖入图片';
@@ -64,7 +82,7 @@ for(const key in slots){
 }
 async function change(file){
  if(!api||busy)return;
- busy=true;$('#save').disabled=true;api.pause();refresh();msg.textContent='正在处理素材…';
+ busy=true;api.pause();refresh();msg.textContent='正在处理素材…';
  try{
   const next={...data};
   if(file){
@@ -77,7 +95,7 @@ async function change(file){
   await api.loadArt(next);delete data[id];Object.assign(data,next);api.adjust(data);seek(slots[id][1]);
   msg.textContent=slots[id][0]+(file?' 已替换':' 已恢复默认')
  }catch{msg.textContent='图片读取失败，请改用 PNG、WebP 或 JPG。'}
- finally{busy=false;$('#save').disabled=false;refresh()}
+ finally{busy=false;refresh()}
 }
 $('#file').onchange=e=>{const f=e.target.files[0];if(f)change(f);e.target.value=''};
 document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];if(f)change(f)};
@@ -92,22 +110,51 @@ $('#play').onclick=async()=>{if(!api||busy)return;if(api.media.paused)await api.
 $('#prev').onclick=()=>seek(+line.value-1);$('#next').onclick=()=>seek(+line.value+1);
 $('#mute').onclick=e=>{if(api)e.target.textContent=(api.media.muted=!api.media.muted)?'有声':'静音'};
 document.onkeydown=e=>{
- if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input')||e.key===' '&&e.target.matches('button'))return;
+ if(e.altKey||e.metaKey||e.ctrlKey||e.target.matches('input,select')||e.key===' '&&e.target.matches('button'))return;
  const btn={' ':'play',ArrowLeft:'prev',ArrowRight:'next'}[e.key];if(btn){e.preventDefault();$('#'+btn).click()}
 };
 function save(blob,name){
  const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(link.href),60000)
 }
 $('#still').onclick=()=>{if(api){api.pause();const n=api.position();api.screen.toBlob(b=>save(b,'P67-'+n+'.png'))}};
+function player(art,track='',bridge=''){
+ return source
+  .replace('<!--MEDIA-->',()=>track?'<audio preload="auto" src="data:audio/mp4;base64,'+track+'"></audio>':'')
+  .replace('<!--MUTE-->',track?'<button id="mute">静音</button>':'')
+  .replace('/*CLOCK*/null',()=>track?"$('audio')":'('+silentClock.toString()+')()')
+  .replace('/*PREVIEW*/',()=>bridge)
+  .replace('/*ART*/{}',()=>JSON.stringify(art))
+}
+const mode=$('#mode'),info=$('#exportInfo');
+const formats={
+ independent:['导出无声页 ↓','P67-Independent.html','无声 HTML 保留画面和替换图，可离线播放。文件不含原音轨。'],
+ assets:['导出素材包 ↓','P67-Assets.zip','ZIP 仅含替换图和位置、缩放等设置，不含默认画面、播放页或音轨。'],
+ original:['导出有声页 ↓','P67-Custom.html','有声 HTML 将内嵌原音轨，即使预览已静音。分享前请确认素材授权。']
+};
+function updateExport(){
+ const [label,,hint]=formats[mode.value];
+ const empty=mode.value==='assets'&&!Object.keys(slots).some(key=>data[key]);
+ $('#save').disabled=!api||busy||empty;
+ $('#save').textContent=label;
+ info.textContent=empty?'请先替换至少一张图片，再导出素材包。':hint;
+ info.classList.toggle('warning',mode.value==='original')
+}
+mode.value='independent';mode.onchange=updateExport;
 $('#save').onclick=()=>{
- api.pause();const html=source.replace('/*ART*/{}',()=>JSON.stringify(data));
- save(new Blob([html],{type:'text/html;charset=utf-8'}),'P67-Custom.html');msg.textContent='已生成独立播放页 P67-Custom.html'
+ if(!api||busy)return;
+ api.pause();
+ const kind=mode.value,[,name]=formats[kind];
+ try{
+  const blob=kind==='assets'?artworkPack(data):
+   new Blob([player(data,kind==='original'?originalTrack:'')],{type:'text/html;charset=utf-8'});
+  save(blob,name);msg.textContent='已生成 '+name
+ }catch(error){msg.textContent=error.message||'导出失败，请重试。'}
 };
 frame.onload=()=>{
  api=frame.contentWindow.studioAPI;if(!api){msg.textContent='预览未能启动，请用 Chrome 或 Edge 打开完整文件。';return}
  api.media.addEventListener('play',()=>{function tick(){sync();if(!api.media.paused)requestAnimationFrame(tick)}tick()});
  api.media.addEventListener('pause',sync);api.media.addEventListener('ended',sync);
- seek(slots[id][1]);$('#save').disabled=false;msg.textContent='预览就绪 · 选择素材可跳至对应镜头'
+ seek(slots[id][1]);updateExport();msg.textContent='预览就绪 · 选择素材可跳至对应镜头'
 };
-refresh();frame.srcdoc=source;
+refresh();frame.srcdoc=player({},originalTrack,previewBridge);
 </script></html>
